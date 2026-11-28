@@ -11,7 +11,7 @@ const PREVIEW_VERSION = /^0\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 
 const DEFAULT_PUBLIC_KEY_PEM = [
   '-----BEGIN PUBLIC KEY-----',
-  'MCowBQYDK2VwAyEA1NRvVSaNif1dptxq0H5crJq0bFky3FXizJnCAVCEbvQ=',
+  'MCowBQYDK2VwAyEA6T8YP17tyhVwXyzDoybUBfeufZIxm/T9TwyAdGohac8=',
   '-----END PUBLIC KEY-----',
 ].join('\n');
 
