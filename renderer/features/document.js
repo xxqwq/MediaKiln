@@ -522,6 +522,35 @@ window.VGT.DOC_FEATURES = [
     },
   },
   {
+    id: 'pptToPdf', group: '文档', icon: '📊', name: 'PPT 转 PDF',
+    desc: '离线将 PowerPoint (.pptx / .ppt) 幻灯片转为高清矢量 PDF，优先调用本机 PowerPoint / WPS / LibreOffice，未安装时自动回退内置排版引擎',
+    accept: ['pptx', 'ppt'],
+    fields: [
+      { key: 'engine', label: '转换引擎', type: 'chips', def: 'auto', fullWidth: true,
+        options: [
+          ['auto', '⚡ 智能双引擎（优先本机 PowerPoint/WPS，自动回退内置，推荐）'],
+          ['builtin', '🧩 内置离线引擎（免装 Office，直接解析幻灯片）'],
+          ['office', '🏛️ 仅使用本机 PowerPoint / WPS / LibreOffice'],
+        ] },
+      { key: 'pageNumbers', label: '幻灯片页码（内置引擎生效）', type: 'chips', def: 'no',
+        options: [
+          ['no', '不额外添加'],
+          ['yes', '右下角显示页码'],
+        ],
+        showIf: (v) => v.engine !== 'office' },
+      { key: 'pageRange', label: '幻灯片范围（留空转换全部页）', type: 'text', def: '',
+        placeholder: '例如：1-5, 8（留空为全部幻灯片）' },
+    ],
+    collect(v, ctx) {
+      return {
+        input: ctx.file.path,
+        engine: v.engine || 'auto',
+        pageNumbers: v.pageNumbers || 'no',
+        pageRange: String(v.pageRange || '').trim(),
+      };
+    },
+  },
+  {
     id: 'pdfToWord', group: '文档', icon: '📝', name: 'PDF 转 Word',
     desc: '离线将 PDF 转为可编辑 Word (.docx)，自动重建表格、提取内嵌配图与双栏顺序；遇扫描件自动启用 Windows 离线 OCR 识别中英文',
     accept: ['pdf'],
@@ -562,6 +591,87 @@ window.VGT.DOC_FEATURES = [
         ocrLang: v.ocrLang || 'auto',
         keepPageBreak: v.keepPageBreak || 'yes',
         dpiScale: v.dpiScale || '2',
+        pageRange: String(v.pageRange || '').trim(),
+      };
+    },
+  },
+  {
+    id: 'pdfToPpt', group: '文档', icon: '📽️', name: 'PDF 转 PPT',
+    desc: '离线将 PDF 转为可编辑 PowerPoint (.pptx)，还原文本框/原生表格/内嵌配图，扫描件自动触发离线 OCR，也支持逐页版面保真幻灯片',
+    accept: ['pdf'],
+    fields: [
+      { key: 'mode', label: '转换模式', type: 'chips', def: 'editable', fullWidth: true,
+        options: [
+          ['editable', '📽️ 智能可编辑幻灯片（还原文本框/表格/配图，扫描页自动 OCR）'],
+          ['layout', '🖼️ 逐页版面保真幻灯片（原样高清嵌入，放映不跑版）'],
+          ['ocr', '🔍 扫描件全文离线 OCR 转可编辑文本框'],
+        ] },
+      { key: 'slideSize', label: '幻灯片比例', type: 'chips', def: 'auto',
+        options: [
+          ['auto', '自适应 PDF 原比例（推荐）'],
+          ['16:9', '16:9 宽屏'],
+          ['4:3', '4:3 标准'],
+        ] },
+      { key: 'ocrLang', label: 'OCR 识别语言', type: 'chips', def: 'auto',
+        options: [
+          ['auto', '中英混排自动（推荐）'],
+          ['zh', '简体中文优先'],
+          ['en', '纯英文'],
+        ],
+        showIf: (v) => v.mode !== 'layout' },
+      { key: 'dpiScale', label: '渲染清晰度', type: 'chips', def: '2',
+        options: [
+          ['1.5', '1.5× 标准'],
+          ['2', '2× 高清（推荐）'],
+          ['3', '3× 超清'],
+        ],
+        showIf: (v) => v.mode === 'layout' },
+      { key: 'pageRange', label: '页码范围（留空转换全部页）', type: 'text', def: '',
+        placeholder: '例如：1-5, 8（留空为全部页面）' },
+    ],
+    collect(v, ctx) {
+      return {
+        input: ctx.file.path,
+        mode: v.mode || 'editable',
+        slideSize: v.slideSize || 'auto',
+        ocrLang: v.ocrLang || 'auto',
+        dpiScale: v.dpiScale || '2',
+        pageRange: String(v.pageRange || '').trim(),
+      };
+    },
+  },
+  {
+    id: 'pdfToExcel', group: '文档', icon: '📗', name: 'PDF 转 Excel',
+    desc: '离线识别 PDF 中的网格线表格、三线表及对齐数据并导出标准 Excel (.xlsx)，自动识别数值与合并单元格；扫描件自动启用离线 OCR',
+    accept: ['pdf'],
+    fields: [
+      { key: 'extractMode', label: '提取策略', type: 'chips', def: 'tables', fullWidth: true,
+        options: [
+          ['tables', '📊 智能识别表格（自动保留合并单元格与数字格式，推荐）'],
+          ['allText', '📑 提取全部表格与文本行'],
+          ['ocr', '🔍 扫描件离线 OCR 识别表格'],
+        ] },
+      { key: 'sheetMode', label: '工作表组织方式', type: 'chips', def: 'perTable', fullWidth: true,
+        options: [
+          ['perTable', '每个表格单独一个 Sheet（推荐）'],
+          ['perPage', '每页合并为一个 Sheet'],
+          ['single', '全部汇总到单个 Sheet'],
+        ] },
+      { key: 'ocrLang', label: 'OCR 识别语言', type: 'chips', def: 'auto',
+        options: [
+          ['auto', '中英混排自动（推荐）'],
+          ['zh', '简体中文优先'],
+          ['en', '纯英文'],
+        ] },
+      { key: 'pageRange', label: '页码范围（留空提取全部页）', type: 'text', def: '',
+        placeholder: '例如：1-3, 5（留空为全部页面）' },
+    ],
+    collect(v, ctx) {
+      return {
+        input: ctx.file.path,
+        extractMode: v.extractMode || 'tables',
+        sheetMode: v.sheetMode || 'perTable',
+        ocrLang: v.ocrLang || 'auto',
         pageRange: String(v.pageRange || '').trim(),
       };
     },
@@ -772,6 +882,176 @@ window.VGT.DOC_FEATURES = [
         numPos: v.numPos || 'bc',
         numStart: v.numStart || '1',
         pageRange: String(v.pageRange || '').trim(),
+      };
+    },
+  },
+  {
+    id: 'pdfSign', group: '文档', icon: '✍️', name: 'PDF 电子签章',
+    desc: '离线在 PDF 上加盖圆形/方形电子公章、手写签名或导入签名图片（支持自动去白底），支持叠加日期与页面点击定位',
+    accept: ['pdf'],
+    fields: [
+      { key: 'signMode', label: '签章来源', type: 'chips', def: 'stamp', fullWidth: true,
+        options: [
+          ['stamp', '🔴 电子印章 / 文字签名（自动生成高清矢量图章）'],
+          ['draw', '✍️ 鼠标手写签名板'],
+          ['image', '🖼️ 上传签名 / 印章图片'],
+        ] },
+      { type: 'signaturePad', label: '手写签字板（直接在下方画布书写）', fullWidth: true,
+        showIf: (v) => v.signMode === 'draw' },
+      { key: 'signImage', label: '签名 / 印章图片', type: 'secondFile', kind: 'imageFile',
+        placeholder: '请选择透明 PNG 或白底签名/印章图片',
+        showIf: (v) => v.signMode === 'image' },
+      { key: 'removeWhiteBg', label: '白色背景处理', type: 'chips', def: 'auto',
+        options: [
+          ['auto', '自动抠除白底变透明（推荐）'],
+          ['keep', '保持原图不抠底'],
+        ],
+        showIf: (v) => v.signMode === 'image' },
+      { key: 'stampStyle', label: '印章样式', type: 'chips', def: 'circle',
+        options: [
+          ['circle', '⭕ 圆形公章'],
+          ['rect', '🟥 方形印章'],
+          ['text', '🖋️ 手写体文字签名'],
+        ],
+        showIf: (v) => (v.signMode || 'stamp') === 'stamp' },
+      { key: 'stampText', label: '主文字（单位/姓名）', type: 'text', def: '电子签章专用章',
+        placeholder: '如：某某科技有限公司合同专用章 / 张三',
+        showIf: (v) => (v.signMode || 'stamp') === 'stamp' },
+      { key: 'stampSubText', label: '副文字（可选，如部门/编号）', type: 'text', def: '',
+        placeholder: '如：合同专用 / 已审核（可留空）',
+        showIf: (v) => (v.signMode || 'stamp') === 'stamp' },
+      { key: 'stampColor', label: '印章 / 签名颜色', type: 'color', def: '#dc2626',
+        presets: [['#dc2626', '印章红'], ['#1d4ed8', '商务蓝'], ['#0f172a', '签字黑']],
+        showIf: (v) => (v.signMode || 'stamp') === 'stamp' },
+      { key: 'addDate', label: '附加日期戳', type: 'chips', def: 'no',
+        options: [['no', '不加日期'], ['yes', '在签章下方加日期']] },
+      { key: 'dateText', label: '日期文字（留空自动取当天日期）', type: 'text', def: '',
+        placeholder: '例如：2026-11-25（留空自动生成当天）',
+        showIf: (v) => v.addDate === 'yes' },
+      { key: 'pageTarget', label: '签章应用页面', type: 'chips', def: 'last',
+        options: [
+          ['last', '仅最后一页（推荐）'],
+          ['first', '仅第 1 页'],
+          ['all', '全部页面'],
+          ['custom', '指定页码范围'],
+        ] },
+      { key: 'pageRange', label: '指定页码范围', type: 'text', def: '1',
+        placeholder: '例如：1, 3-5',
+        showIf: (v) => v.pageTarget === 'custom' },
+      { key: 'position', label: '签章位置', type: 'chips', def: 'br', fullWidth: true,
+        options: [
+          ['br', '右下角（推荐）'],
+          ['bl', '左下角'],
+          ['bc', '底部居中'],
+          ['tr', '右上角'],
+          ['center', '页面居中'],
+          ['custom', '🎯 自定义坐标 / 页面点选'],
+        ] },
+      { key: 'posX', label: '水平位置 X (%)', type: 'number', def: '78', min: 0, max: 100, step: 1,
+        showIf: (v) => v.position === 'custom' },
+      { key: 'posY', label: '垂直位置 Y (%)', type: 'number', def: '82', min: 0, max: 100, step: 1,
+        showIf: (v) => v.position === 'custom' },
+      { key: 'widthPct', label: '签章宽度占页面比例 (%)', type: 'range', def: 22, min: 6, max: 60, step: 1, unit: '%',
+        presets: [['14', '小 14%'], ['22', '标准 22%'], ['32', '大 32%']] },
+      { key: 'opacity', label: '透明度', type: 'range', def: 0.92, min: 0.25, max: 1, step: 0.02, unit: '',
+        presets: [['0.75', '淡印 0.75'], ['0.92', '自然 0.92'], ['1', '不透明 1.0']] },
+      { key: 'rotation', label: '倾斜角度 (°)', type: 'number', def: '0', min: -180, max: 180, step: 1 },
+      { type: 'pdfSignPreview', fullWidth: true },
+    ],
+    collect(v, ctx) {
+      const signMode = v.signMode || 'stamp';
+      let signatureDataUrl = String(v.signatureDataUrl || '').trim();
+      let signImage = ctx.signImage || '';
+      if (signMode === 'draw') {
+        if (!signatureDataUrl && typeof window !== 'undefined') {
+          signatureDataUrl = String(window.__pdfSignDataUrl || '').trim();
+        }
+        if (!signatureDataUrl) {
+          throw new Error('请先在手写签字板中书写签名');
+        }
+      } else if (signMode === 'image') {
+        if (!signImage && typeof window !== 'undefined' && typeof window.__secondFile === 'string') {
+          signImage = window.__secondFile;
+        }
+        if (!signImage) {
+          throw new Error('请先选择签名或印章图片');
+        }
+      } else if (!String(v.stampText || '').trim()) {
+        throw new Error('请输入印章或签名文字');
+      }
+      return {
+        input: ctx.file.path,
+        signMode,
+        signatureDataUrl,
+        signImage,
+        removeWhiteBg: v.removeWhiteBg || 'auto',
+        stampStyle: v.stampStyle || 'circle',
+        stampText: String(v.stampText || '').trim(),
+        stampSubText: String(v.stampSubText || '').trim(),
+        stampColor: v.stampColor || '#dc2626',
+        addDate: v.addDate || 'no',
+        dateText: String(v.dateText || '').trim(),
+        pageTarget: v.pageTarget || 'last',
+        pageRange: String(v.pageRange || '').trim(),
+        position: v.position || 'br',
+        posX: v.posX ?? '78',
+        posY: v.posY ?? '82',
+        widthPct: v.widthPct ?? '22',
+        opacity: v.opacity ?? '0.92',
+        rotation: v.rotation ?? '0',
+      };
+    },
+  },
+  {
+    id: 'pdfProtect', group: '文档', icon: '🔒', name: 'PDF 加密保护',
+    desc: '离线为 PDF 添加打开密码、权限密码及打印/复制/编辑限制，支持 AES-256 与 AES-128 标准加密，密码仅在内存中使用不落盘',
+    accept: ['pdf'],
+    fields: [
+      { key: 'userPassword', label: '打开密码（查看 PDF 时需输入，可留空仅设权限锁）', type: 'password', def: '',
+        placeholder: '请输入打开密码（留空则可直接打开但受权限限制）' },
+      { key: 'ownerPassword', label: '权限密码（用于解除权限限制，留空自动生成随机强密码）', type: 'password', def: '',
+        placeholder: '可选：设置管理者权限密码' },
+      { key: 'encryption', label: '加密强度', type: 'chips', def: 'aes256', fullWidth: true,
+        options: [
+          ['aes256', 'AES-256 (PDF 2.0 最高强度，推荐)'],
+          ['aes128', 'AES-128 (兼容极老阅读器)'],
+        ] },
+      { key: 'allowPrint', label: '允许打印', type: 'chips', def: 'high',
+        options: [['high', '高清打印'], ['low', '低清打印'], ['none', '禁止打印']] },
+      { key: 'allowCopy', label: '允许复制文本与图片', type: 'chips', def: 'yes',
+        options: [['yes', '允许复制'], ['no', '禁止复制']] },
+      { key: 'allowModify', label: '允许编辑与批注', type: 'chips', def: 'no',
+        options: [['no', '禁止修改（推荐）'], ['yes', '允许修改']] },
+    ],
+    collect(v, ctx) {
+      const userPassword = String(v.userPassword || '');
+      const ownerPassword = String(v.ownerPassword || '');
+      if (!userPassword && !ownerPassword) {
+        throw new Error('请至少设置「打开密码」或「权限密码」之一');
+      }
+      return {
+        input: ctx.file.path,
+        userPassword,
+        ownerPassword,
+        encryption: v.encryption || 'aes256',
+        allowPrint: v.allowPrint || 'high',
+        allowCopy: v.allowCopy || 'yes',
+        allowModify: v.allowModify || 'no',
+      };
+    },
+  },
+  {
+    id: 'pdfUnlock', group: '文档', icon: '🔓', name: 'PDF 密码解密',
+    desc: '输入已知的打开密码或权限密码，离线移除 PDF 的加密保护与打印/复制限制，支持 RC4、AES-128 与 AES-256 加密文档',
+    accept: ['pdf'],
+    fields: [
+      { key: 'password', label: 'PDF 密码（打开密码或权限密码；若仅设权限限制可留空）', type: 'password', def: '', fullWidth: true,
+        placeholder: '请输入 PDF 密码（仅限权限锁且无打开密码时可留空）' },
+    ],
+    collect(v, ctx) {
+      return {
+        input: ctx.file.path,
+        password: String(v.password || ''),
       };
     },
   },

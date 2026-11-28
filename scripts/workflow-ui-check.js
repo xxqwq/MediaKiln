@@ -317,7 +317,7 @@ app.whenReady().then(async () => {
       modeBtnWf.click();
       await new Promise((r) => setTimeout(r, 120));
       const paletteCount = document.querySelectorAll('#nav .wf-node-tpl').length;
-      if (paletteCount !== 82) throw new Error('侧栏工作流节点数异常: ' + paletteCount);
+      if (paletteCount !== 88) throw new Error('侧栏工作流节点数异常: ' + paletteCount);
 
       // 2. 依次载入 7 套模板并校验节点、连线、可视区域与 HUD 避让
       const tplCount = window.VGT.wfTemplates.WORKFLOW_TEMPLATES.length;
@@ -405,7 +405,7 @@ app.whenReady().then(async () => {
       await window.VGT.appBridge.sendToSingle(['F:\\\\stub.mp4']);
       await new Promise((r) => setTimeout(r, 80));
       const singleItems = document.querySelectorAll('#nav .nav-item:not(.wf-node-tpl)').length;
-      if (singleItems !== 73) throw new Error('单工具模式导航恢复异常: ' + singleItems);
+      if (singleItems !== 79) throw new Error('单工具模式导航恢复异常: ' + singleItems);
 
       const widthSel = document.querySelector('#params select[data-key="width"]');
       if (!widthSel) throw new Error('视频转 GIF 宽度下拉框缺失');

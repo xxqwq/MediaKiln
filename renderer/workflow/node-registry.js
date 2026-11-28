@@ -15,7 +15,7 @@
   const AUDIO_EXTS = ['mp3', 'm4a', 'wav', 'flac', 'aac', 'ogg', 'opus'];
   const SUB_EXTS = ['srt', 'ass', 'ssa', 'vtt'];
   const HTML_EXTS = ['html', 'htm'];
-  const DOC_EXTS = ['docx', 'doc', 'pptx', 'md', 'markdown', 'txt', ...HTML_EXTS];
+  const DOC_EXTS = ['docx', 'doc', 'pptx', 'ppt', 'xlsx', 'md', 'markdown', 'txt', ...HTML_EXTS];
   const OOXML_EXTS = ['docx', 'pptx'];
   const PDF_EXTS = ['pdf'];
   const ALL_SUPPORTED_EXTS = Array.from(new Set([
@@ -165,6 +165,15 @@
         multiConnect: true,
         required: false,
       });
+    } else if (id === 'pdfSign') {
+      inputs.push({
+        id: 'signImage',
+        label: '签章图(可选)',
+        typeId: 'image',
+        accept: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'avif'],
+        multiConnect: false,
+        required: false,
+      });
     }
     return inputs;
   }
@@ -233,18 +242,26 @@
         return { exts: ['md', 'markdown'], isList: false };
       case 'docToPdf':
       case 'wordToPdf':
+      case 'pptToPdf':
       case 'pdfCompress':
       case 'pdfSearchable':
       case 'pdfCrop':
       case 'pdfRotate':
       case 'pdfNup':
       case 'pdfWatermark':
+      case 'pdfSign':
+      case 'pdfProtect':
+      case 'pdfUnlock':
       case 'imagesToPdf':
       case 'pdfMerge':
       case 'pdfSplit':
         return { exts: ['pdf'], isList: false };
       case 'pdfToWord':
         return { exts: ['docx'], isList: false };
+      case 'pdfToPpt':
+        return { exts: ['pptx'], isList: false };
+      case 'pdfToExcel':
+        return { exts: ['xlsx'], isList: false };
       case 'pdfToImages':
         return { exts: ['png', 'jpg', 'webp'], isList: true };
       case 'docExtractImages':
@@ -474,15 +491,23 @@
         return passthroughFromUpstream(['md', 'markdown']);
       case 'docToPdf':
       case 'wordToPdf':
+      case 'pptToPdf':
       case 'pdfCompress':
       case 'pdfSearchable':
       case 'pdfCrop':
       case 'pdfRotate':
       case 'pdfNup':
       case 'pdfWatermark':
+      case 'pdfSign':
+      case 'pdfProtect':
+      case 'pdfUnlock':
         return { exts: ['pdf'], typeId: 'pdf', isList: upstreamIsList };
       case 'pdfToWord':
         return { exts: ['docx'], typeId: 'doc', isList: upstreamIsList };
+      case 'pdfToPpt':
+        return { exts: ['pptx'], typeId: 'doc', isList: upstreamIsList };
+      case 'pdfToExcel':
+        return { exts: ['xlsx'], typeId: 'doc', isList: upstreamIsList };
       case 'imagesToPdf':
       case 'pdfMerge':
         return { exts: ['pdf'], typeId: 'pdf', isList: false };
@@ -569,7 +594,7 @@
   function buildDefaultParams(feature) {
     const defaults = {};
     for (const field of feature.fields || []) {
-      if (field.type === 'groupHeader') continue;
+      if (field.type === 'groupHeader' || field.type === 'pdfCropPreview' || field.type === 'signaturePad' || field.type === 'pdfSignPreview') continue;
       if (field.type === 'times') {
         defaults.tStart = 0;
         defaults.tEnd = 0; // 0 代表自动取完整时长（由 buildNodeTaskParams 处理）
@@ -611,6 +636,10 @@
     if (feature.id === 'pdfWatermark' && !defaults.wmText) {
       defaults.wmText = '内部资料 · 严禁外传';
     }
+    if (feature.id === 'pdfSign') {
+      defaults.signMode = 'stamp';
+      if (!defaults.stampText) defaults.stampText = '电子签章专用章';
+    }
     return defaults;
   }
 
@@ -618,7 +647,7 @@
   function adaptFeatureFields(feature) {
     const fields = [];
     for (const f of feature.fields || []) {
-      if (f.type === 'pdfCropPreview') {
+      if (f.type === 'pdfCropPreview' || f.type === 'signaturePad' || f.type === 'pdfSignPreview') {
         continue;
       } else if (f.type === 'secondFile') {
         fields.push({
@@ -1756,18 +1785,25 @@
         case 'videoCover':
         case 'docToPdf':
         case 'wordToPdf':
+        case 'pptToPdf':
         case 'pdfToWord':
+        case 'pdfToPpt':
+        case 'pdfToExcel':
         case 'pdfCompress':
         case 'pdfSearchable':
         case 'pdfCrop':
         case 'pdfRotate':
         case 'pdfNup':
         case 'pdfWatermark':
+        case 'pdfSign':
+        case 'pdfProtect':
+        case 'pdfUnlock':
           return featuresById.get(fid).collect(v, {
             file: { path: inputPath, info: { ...info, duration: dur } },
             files: multiItems,
             times: fid === 'audioTrim' ? readNodeTimes() : undefined,
             coverImage: fid === 'videoCover' ? secPath('coverImage') : undefined,
+            signImage: fid === 'pdfSign' ? secPath('signImage') : undefined,
           });
         default:
           throw new Error(`未实现的节点功能：${fid}`);

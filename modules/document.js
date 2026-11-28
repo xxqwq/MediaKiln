@@ -37,6 +37,10 @@ const {
   rotatePdfPages,
   watermarkAndNumberPdf,
 } = require('../core/pdf-office');
+const { convertPptToPdf, convertPdfToPpt } = require('../core/pdf-ppt');
+const { convertPdfToExcel } = require('../core/pdf-excel');
+const { protectPdfFile, unlockPdfFile } = require('../core/pdf-security');
+const { signPdfFile } = require('../core/pdf-sign');
 
 async function runWithConcurrency(items, concurrency, worker) {
   if (!items.length) return [];
@@ -2549,6 +2553,270 @@ function pdfWatermark(p) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// 17. PPT / PPTX 转 PDF
+// ---------------------------------------------------------------------------
+function pptToPdf(p) {
+  const ext = path.extname(String(p.input || '')).slice(1).toLowerCase();
+  if (ext !== 'pptx' && ext !== 'ppt') {
+    throw new Error('请选择 PowerPoint (.pptx / .ppt) 文件');
+  }
+  const engine = ['auto', 'builtin', 'office'].includes(p.engine) ? p.engine : 'auto';
+  const pageNumbers = p.pageNumbers === 'yes' ? 'yes' : 'no';
+  const pageRange = String(p.pageRange || '').trim();
+  const output = p.output || defaultOutput(p.input, '转PDF', 'pdf');
+
+  return {
+    output,
+    outputType: 'file',
+    async run(taskId, onProgress) {
+      const res = await convertPptToPdf(p.input, output, {
+        engine,
+        pageNumbers,
+        pageRange,
+        taskId,
+        onProgress,
+      });
+      return {
+        output,
+        outputType: 'file',
+        pptToPdfSummary: {
+          title: res.title,
+          pageCount: res.pageCount,
+          totalSlides: res.totalSlides,
+          engineUsed: res.engineUsed || 'builtin',
+          outputSize: res.outputSize,
+        },
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 18. PDF 转 PPT (.pptx)
+// ---------------------------------------------------------------------------
+function pdfToPpt(p) {
+  const ext = path.extname(String(p.input || '')).slice(1).toLowerCase();
+  if (ext !== 'pdf') {
+    throw new Error('请选择 PDF (.pdf) 文件');
+  }
+  const mode = ['editable', 'layout', 'ocr'].includes(p.mode) ? p.mode : 'editable';
+  const slideSize = ['auto', '16:9', '4:3'].includes(p.slideSize) ? p.slideSize : 'auto';
+  const ocrLang = ['auto', 'zh', 'en'].includes(p.ocrLang) ? p.ocrLang : 'auto';
+  const dpiScale = Math.min(Math.max(num(p.dpiScale, 2), 1.5), 3);
+  const pageRange = String(p.pageRange || '').trim();
+  const output = p.output || defaultOutput(p.input, '转PPT', 'pptx');
+
+  return {
+    output,
+    outputType: 'file',
+    async run(taskId, onProgress) {
+      const res = await convertPdfToPpt(p.input, output, {
+        mode,
+        slideSize,
+        ocrLang,
+        dpiScale,
+        pageRange,
+        taskId,
+        onProgress,
+      });
+      return {
+        output,
+        outputType: 'file',
+        pdfToPptSummary: {
+          mode: res.mode,
+          slideSize: res.slideSize,
+          pageCount: res.pageCount,
+          totalPages: res.totalPages,
+          nativePages: res.nativePages,
+          ocrPages: res.ocrPages,
+          tableCount: res.tableCount || 0,
+          imageCount: res.imageCount || 0,
+          outputSize: res.outputSize,
+        },
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 19. PDF 转 Excel (.xlsx)
+// ---------------------------------------------------------------------------
+function pdfToExcel(p) {
+  const ext = path.extname(String(p.input || '')).slice(1).toLowerCase();
+  if (ext !== 'pdf') {
+    throw new Error('请选择 PDF (.pdf) 文件');
+  }
+  const extractMode = ['tables', 'allText', 'ocr'].includes(p.extractMode) ? p.extractMode : 'tables';
+  const sheetMode = ['perTable', 'perPage', 'single'].includes(p.sheetMode) ? p.sheetMode : 'perTable';
+  const ocrLang = ['auto', 'zh', 'en'].includes(p.ocrLang) ? p.ocrLang : 'auto';
+  const pageRange = String(p.pageRange || '').trim();
+  const output = p.output || defaultOutput(p.input, '转Excel', 'xlsx');
+
+  return {
+    output,
+    outputType: 'file',
+    async run(taskId, onProgress) {
+      const res = await convertPdfToExcel(p.input, output, {
+        extractMode,
+        sheetMode,
+        ocrLang,
+        pageRange,
+        taskId,
+        onProgress,
+      });
+      return {
+        output,
+        outputType: 'file',
+        pdfToExcelSummary: {
+          extractMode: res.extractMode,
+          sheetMode: res.sheetMode,
+          pageCount: res.pageCount,
+          totalPages: res.totalPages,
+          sheetCount: res.sheetCount,
+          tableCount: res.tableCount,
+          rowCount: res.rowCount,
+          ocrPages: res.ocrPages,
+          outputSize: res.outputSize,
+        },
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 20. PDF 加密保护
+// ---------------------------------------------------------------------------
+function pdfProtect(p) {
+  const ext = path.extname(String(p.input || '')).slice(1).toLowerCase();
+  if (ext !== 'pdf') {
+    throw new Error('请选择 PDF (.pdf) 文件');
+  }
+  const userPassword = String(p.userPassword || '');
+  const ownerPassword = String(p.ownerPassword || '');
+  if (!userPassword && !ownerPassword) {
+    throw new Error('请至少设置「打开密码」或「权限密码」之一');
+  }
+  const encryption = p.encryption === 'aes128' ? 'aes128' : 'aes256';
+  const allowPrint = ['high', 'low', 'none'].includes(p.allowPrint) ? p.allowPrint : 'high';
+  const allowCopy = p.allowCopy === 'no' ? 'no' : 'yes';
+  const allowModify = p.allowModify === 'yes' ? 'yes' : 'no';
+  const output = p.output || defaultOutput(p.input, '加密', 'pdf');
+
+  return {
+    output,
+    outputType: 'file',
+    async run(_taskId, onProgress) {
+      const res = await protectPdfFile(p.input, output, {
+        userPassword,
+        ownerPassword,
+        encryption,
+        allowPrint,
+        allowCopy,
+        allowModify,
+        onProgress,
+      });
+      return {
+        output,
+        outputType: 'file',
+        pdfProtectSummary: {
+          pageCount: res.pageCount,
+          encryption: res.encryption,
+          hasUserPassword: res.hasUserPassword,
+          allowPrint: res.allowPrint,
+          allowCopy: res.allowCopy,
+          allowModify: res.allowModify,
+          outputSize: res.outputSize,
+        },
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 21. PDF 密码解密
+// ---------------------------------------------------------------------------
+function pdfUnlock(p) {
+  const ext = path.extname(String(p.input || '')).slice(1).toLowerCase();
+  if (ext !== 'pdf') {
+    throw new Error('请选择 PDF (.pdf) 文件');
+  }
+  const password = String(p.password || '');
+  const output = p.output || defaultOutput(p.input, '解密', 'pdf');
+
+  return {
+    output,
+    outputType: 'file',
+    async run(_taskId, onProgress) {
+      const res = await unlockPdfFile(p.input, output, {
+        password,
+        onProgress,
+      });
+      return {
+        output,
+        outputType: 'file',
+        pdfUnlockSummary: {
+          wasEncrypted: res.wasEncrypted,
+          algorithm: res.algorithm,
+          pageCount: res.pageCount,
+          outputSize: res.outputSize,
+        },
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 22. PDF 电子签章
+// ---------------------------------------------------------------------------
+function pdfSign(p) {
+  const ext = path.extname(String(p.input || '')).slice(1).toLowerCase();
+  if (ext !== 'pdf') {
+    throw new Error('请选择 PDF (.pdf) 文件');
+  }
+  const signMode = ['draw', 'image', 'stamp'].includes(p.signMode) ? p.signMode : 'stamp';
+  const output = p.output || defaultOutput(p.input, '签章', 'pdf');
+
+  return {
+    output,
+    outputType: 'file',
+    async run(taskId, onProgress) {
+      const res = await signPdfFile(p.input, output, {
+        signMode,
+        signatureDataUrl: p.signatureDataUrl || '',
+        signImage: p.signImage || '',
+        removeWhiteBg: p.removeWhiteBg || 'auto',
+        stampStyle: p.stampStyle || 'circle',
+        stampText: p.stampText || '电子签章专用章',
+        stampSubText: p.stampSubText || '',
+        stampColor: p.stampColor || '#dc2626',
+        addDate: p.addDate || 'no',
+        dateText: p.dateText || '',
+        pageTarget: p.pageTarget || 'last',
+        pageRange: p.pageRange || '',
+        position: p.position || 'br',
+        posX: p.posX ?? '78',
+        posY: p.posY ?? '82',
+        widthPct: p.widthPct ?? '22',
+        opacity: p.opacity ?? '0.92',
+        rotation: p.rotation ?? '0',
+        taskId,
+        onProgress,
+      });
+      return {
+        output,
+        outputType: 'file',
+        pdfSignSummary: {
+          signMode: res.signMode,
+          totalPages: res.totalPages,
+          signedCount: res.signedCount,
+          outputSize: res.outputSize,
+        },
+      };
+    },
+  };
+}
+
 module.exports = {
   docExtractImages,
   docCompressImages,
@@ -2558,13 +2826,19 @@ module.exports = {
   mdOrganizeImages,
   docToPdf,
   wordToPdf,
+  pptToPdf,
   pdfToWord,
+  pdfToPpt,
+  pdfToExcel,
   pdfCompress,
   pdfSearchable,
   pdfCrop,
   pdfRotate,
   pdfNup,
   pdfWatermark,
+  pdfSign,
+  pdfProtect,
+  pdfUnlock,
   imagesToPdf,
   pdfToImages,
   pdfMerge,

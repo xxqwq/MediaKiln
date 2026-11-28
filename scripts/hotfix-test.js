@@ -57,6 +57,15 @@ function createFakeBundleZip({ version = '0.9.9', minShellVersion = '0.1.0', ext
   addReal('core/svg-worker.js');
   addReal('core/pdf-engine.js');
   addReal('core/pdf-office.js');
+  addReal('core/pdf-crop.js');
+  addReal('core/pdf-nup.js');
+  addReal('core/pdf-searchable.js');
+  addReal('core/pdf-ppt.js');
+  addReal('core/pdf-excel.js');
+  addReal('core/pdf-security.js');
+  addReal('core/pdf-sign.js');
+  addReal('core/subtitle.js');
+  addReal('core/workflow-cache.js');
   addReal('core/md-renderer.js');
   addReal('core/doc-parser.js');
   addReal('core/doc-replacements.js');
@@ -116,6 +125,10 @@ async function run() {
     assert(entryNames.includes('core/svg-worker.js'), 'bundle must include core/svg-worker.js');
     assert(entryNames.includes('core/pdf-engine.js'), 'bundle must include core/pdf-engine.js');
     assert(entryNames.includes('core/pdf-office.js'), 'bundle must include core/pdf-office.js');
+    assert(entryNames.includes('core/pdf-ppt.js'), 'bundle must include core/pdf-ppt.js');
+    assert(entryNames.includes('core/pdf-excel.js'), 'bundle must include core/pdf-excel.js');
+    assert(entryNames.includes('core/pdf-security.js'), 'bundle must include core/pdf-security.js');
+    assert(entryNames.includes('core/pdf-sign.js'), 'bundle must include core/pdf-sign.js');
     assert(entryNames.includes('core/md-renderer.js'), 'bundle must include core/md-renderer.js');
     assert(entryNames.includes('core/file-filters.js'), 'bundle must include core/file-filters.js');
     assert(entryNames.includes('renderer/index.html'), 'bundle must include renderer/index.html');

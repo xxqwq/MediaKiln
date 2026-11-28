@@ -123,6 +123,7 @@ function createParamsController(appCtx) {
       window.__secondInfo = null;
       window.__segments = [];
       window.__docSelectedSectionIds = null;
+      window.__pdfSignDataUrl = '';
     }
     const box = $('params');
     box.innerHTML = '';
@@ -255,6 +256,17 @@ function createParamsController(appCtx) {
         const val = saved && field.key && saved[field.key] !== undefined ? String(saved[field.key]) : (field.def || '');
         wrap.innerHTML = `<label>${field.label}</label>
           <input type="text" data-key="${field.key}" placeholder="${field.placeholder || ''}" value="${val.replace(/"/g, '&quot;')}" />`;
+      } else if (field.type === 'password') {
+        wrap.innerHTML = `<label>${field.label}</label>
+          <div class="password-row">
+            <input type="password" data-key="${field.key}" autocomplete="new-password" placeholder="${field.placeholder || ''}" value="" />
+            <button type="button" class="btn btn-ghost btn-sm password-toggle" title="显示/隐藏密码">👁</button>
+          </div>`;
+        const pwIn = wrap.querySelector('input');
+        const pwBtn = wrap.querySelector('.password-toggle');
+        pwBtn.onclick = () => {
+          pwIn.type = pwIn.type === 'password' ? 'text' : 'password';
+        };
       } else if (field.type === 'number') {
         const val = saved && field.key && saved[field.key] !== undefined ? saved[field.key] : field.def;
         const maxAttr = field.max !== undefined ? ` max="${field.max}"` : '';
@@ -310,6 +322,11 @@ function createParamsController(appCtx) {
       } else if (field.type === 'pdfCropPreview') {
         wrap.classList.add('pdf-crop-field');
         wrap.hidden = !file;
+      } else if (field.type === 'signaturePad') {
+        wrap.classList.add('pdf-sign-pad-field');
+      } else if (field.type === 'pdfSignPreview') {
+        wrap.classList.add('pdf-sign-preview-field');
+        wrap.hidden = !file;
       } else if (field.type === 'groupHeader') {
         wrap.classList.add('field-full', 'field-group-header');
         wrap.innerHTML = `<div class="param-group-head"><span class="param-group-title">${escHtml(field.label)}</span>${field.hint ? `<span class="param-group-hint">${escHtml(field.hint)}</span>` : ''}</div>`;
@@ -362,6 +379,10 @@ function createParamsController(appCtx) {
     box.appendChild(grid);
     const pdfCropPreview = grid.querySelector('.pdf-crop-field');
     if (pdfCropPreview) window.VGT.pdfTools.mountCropPreview(pdfCropPreview, file);
+    const signPadField = grid.querySelector('.pdf-sign-pad-field');
+    if (signPadField) window.VGT.pdfTools.mountSignaturePad(signPadField);
+    const pdfSignPreview = grid.querySelector('.pdf-sign-preview-field');
+    if (pdfSignPreview) window.VGT.pdfTools.mountSignPreview(pdfSignPreview, file);
     if (!currentFeature.fields.length) box.classList.add('hidden');
     else box.classList.remove('hidden');
 

@@ -21,11 +21,11 @@ MediaKiln 是一款 Windows 本地离线多媒体与文档处理桌面应用（�
 
 - **🛠️ 单工具模式 & 🕸️ 节点画布模式**：顶部/侧栏一键切换「单工具」快速处理与「节点画布」可视化工作流编排，支持参数面板一键「🕸️ 带参数入画布」、命名参数预设保存以及全局 `Ctrl+V` 粘贴剪贴板截图/文件。
 - **🕸️ 节点画布工作流**：
-  - 提供 **82 个节点**（9 个输入、输出与分流节点，加上 73 个功能节点）和 **7 套模板**。
+  - 提供 **88 个节点**（9 个输入、输出与分流节点，加上 79 个功能节点）和 **7 套模板**。
   - 支持连接类型校验、**多分支 DAG 并行调度与并发 List-Map**、**文件夹递归扫描**、**按格式/条件多路分流**（含 PDF 专属路由、空分支自动跳过、多分支汇总导出）、**画布分组注释便签**、节点 Bypass 旁路跳过、**增量智能缓存**（自动容量与过期清理、支持自定义缓存目录）以及工作流 JSON 导入导出。
-- **📦 批量队列处理**：**63 个功能**支持一次选择或拖入多个文件批量处理（图片/SVG 队列自动 3 路并发加速，支持图片缩略图网格/列表切换与点击大图预览、随时 `+ 添加文件`、移除队列项、独立定位输出文件与中途取消）。
+- **📦 批量队列处理**：**69 个功能**支持一次选择或拖入多个文件批量处理（图片/SVG 队列自动 3 路并发加速，支持图片缩略图网格/列表切换与点击大图预览、随时 `+ 添加文件`、移除队列项、独立定位输出文件与中途取消）。
 - **🔍 放大预览与对比**：处理完成后点击预览图或「⛶ 放大对比」，支持**并排同步缩放/平移**与**卷帘对比**（支持视频、GIF、位图与 SVG 矢量 vs 位图）。
-- **⌨️ 命令行（CLI）模式**：提供 `mediakiln` 命令行入口，支持全部 **73 个工具**、媒体/PDF/文档/字幕探测（`probe`）、GPU 编码器检测（`hw`）、通配符与目录并发批量处理、**运行桌面端导出的工作流 JSON 与 7 套内置模板**，以及 `--json` 结构化输出（便于脚本与自动化集成）。安装版自动附带 `mediakiln.cmd` 并写入用户 `PATH`（无需另装 Node.js）；源码环境支持 `node cli.js` 或 `npm link`。
+- **⌨️ 命令行（CLI）模式**：提供 `mediakiln` 命令行入口，支持全部 **79 个工具**、媒体/PDF/文档/字幕探测（`probe`）、GPU 编码器检测（`hw`）、通配符与目录并发批量处理、**运行桌面端导出的工作流 JSON 与 7 套内置模板**，以及 `--json` 结构化输出（便于脚本与自动化集成）。安装版自动附带 `mediakiln.cmd` 并写入用户 `PATH`（无需另装 Node.js）；源码环境支持 `node cli.js` 或 `npm link`。
 - **⚡ 轻量级业务热更新**要求 Ed25519 发布签名，并用 SHA-256 校验下载与本地缓存。启动异常时回滚。客户端壳升级需要下载完整程序。
 - **⚙️ 全局输出与硬件加速**：支持设置输出位置（源文件同目录 / `output` 子目录 / 自定义文件夹）、防覆盖自动编号，以及视频硬件编码加速（支持 **H.264 / H.265(HEVC) / AV1**，自动检测 NVIDIA NVENC / Intel QSV / AMD AMF 与 CPU 回退）。
 
@@ -64,7 +64,7 @@ mediakiln workflow run my-pipeline.json -i ./clips -o ./out --json
 
 ---
 
-## 功能清单（73 个，8 大类）
+## 功能清单（79 个，8 大类）
 
 ### 转换
 | 功能 | 说明 |
@@ -116,13 +116,19 @@ mediakiln workflow run my-pipeline.json -i ./clips -o ./out --json
 | 📝 Markdown 图片整理 | 将 `.md` 中的网络图/本地图/Base64/内联 SVG 一键归拢至 `assets/` 并重写相对路径、全部内嵌为单文件 Base64，或安全清理资源子目录未使用图片 |
 | 🖨️ MD / HTML 排版转 PDF | 离线导出 Markdown 和本地 HTML，支持 PDF 目录、代码高亮、表格与页码 |
 | 📘 Word 转 PDF | 离线将 `.docx` / `.doc` 高清转换为矢量 PDF，智能优先调用本机 Office / WPS / LibreOffice 原生引擎并自动回退内置排版引擎（保留文本框/公式/表格/图片与大纲书签） |
+| 📊 PPT 转 PDF | 离线将 `.pptx` / `.ppt` 幻灯片转换为矢量 PDF，优先调用本机 PowerPoint / WPS / LibreOffice 原生引擎并自动回退内置幻灯片解析引擎 |
 | 📝 PDF 转 Word | 离线将 PDF 转为可编辑 `.docx`，自动重建可编辑表格 `<w:tbl>`、提取内嵌配图混排并识别双栏阅读顺序；扫描件自动启用 Windows 离线 OCR 中英文识别 |
+| 📽️ PDF 转 PPT | 离线将 PDF 转为可编辑 `.pptx`，还原文本框、原生表格与内嵌配图（扫描件自动离线 OCR），也支持逐页高清版面保真幻灯片 |
+| 📗 PDF 转 Excel | 离线识别 PDF 网格线表格、三线表与对齐列并导出 `.xlsx`，自动保留合并单元格与纯数值格式；扫描件支持离线 OCR 提取表格 |
 | 🗜️ PDF 压缩瘦身 | 按画质档位或目标大小压缩并保留可选中文字，也可选择全页栅格化 |
 | 🔍 扫描件转可搜索 PDF | 离线 OCR 为扫描页添加可搜索和复制的文字层，并保留页面画面 |
 | ✂️ PDF 批量裁白边 | 预览自动检测的裁剪框，按指定边距批量裁去页边空白，保留文字和矢量内容 |
 | 🔁 PDF 页面旋转 | 无损旋转 PDF 全部或指定页码范围（顺时针 90° / 逆时针 90° / 180°） |
 | 🗂️ PDF 多页拼版 | 按 2 合 1 / 4 合 1 / 6 合 1 / 9 合 1 矢量拼版到 A4 纸张（智能匹配横竖向与边距框线） |
 | 🏷️ PDF 水印与页码 | 为 PDF 批量叠加全屏斜向平铺/居中/角落中文水印，或添加页脚/页眉页码（支持跳过封面） |
+| ✍️ PDF 电子签章 | 离线加盖圆形/方形电子公章、手写签字板签名或上传去白底印章图片，支持附加日期与页面点击定位 |
+| 🔒 PDF 加密保护 | 离线为 PDF 设置打开密码、权限密码与打印/复制/编辑限制，支持 AES-256 (PDF 2.0) 与 AES-128 标准加密 |
+| 🔓 PDF 密码解密 | 输入已知打开密码或权限密码，离线解除 PDF 密码与权限限制（支持 RC4、AES-128 与 AES-256） |
 | 📄 多图合并为 PDF | 将多张图片离线合成为单份 PDF 1.4 文档，支持 A4 竖向 / A4 横向 / 按每张图片原尺寸自适应与三档画质 |
 | 🖼️ PDF 转图片 / 长图 | 基于系统原生渲染离线将 PDF 导出为逐页高清图片（PNG/JPG/WebP），或拼接为单张纵向长图（支持指定页码范围与倍率） |
 | 📚 PDF 页面整理 / 合并 | 用缩略图（支持小/中/大尺寸切换）拖拽重排、旋转、移除或恢复页面，也可以把多份 PDF 整理成一份 |
@@ -188,6 +194,7 @@ node scripts/subtitle-test.js            # 字幕互转、时间轴偏移、编�
 node scripts/media-practical-test.js     # GIF/WebP/APNG 高帧率与去台标（delogo）实测
 node scripts/pdf-target-size-test.js     # PDF 目标大小压缩测试
 node scripts/pdf-searchable-test.js      # PDF 扫描件离线 OCR 可搜索文字层测试
+node scripts/pdf-suite-test.js           # PPT↔PDF、PDF→Excel、PDF 加解密与电子签章测试
 node scripts/image-ocr-test.js           # 图片中英文识别、批量导出、空白图和取消测试
 node scripts/cli-test.js                 # 命令行 CLI 端到端测试（单工具/批量/无头 PDF/工作流/退出码，10 项）
 npm run build --prefix website           # 提取最新功能/节点/模板数据并构建官网静态站点
@@ -209,7 +216,7 @@ ffmpeg.js               统一门面：组合 core 与 modules，保持 IPC 与 
 启动工具箱.bat          Windows 源码一键启动脚本（自动清理 ELECTRON_RUN_AS_NODE 并在缺依赖时安装）
 build/                  应用图标、打包版 CLI 启动脚本（cli/mediakiln.cmd）与 NSIS PATH 安装钩子（installer.nsh）
 core/
-  ├── cli/              命令行实现：registry.js（73 工具参数映射）、args.js（参数/通配符解析）、workflow.js（工作流运行桥接）、index.js
+  ├── cli/              命令行实现：registry.js（79 工具参数映射）、args.js（参数/通配符解析）、workflow.js（工作流运行桥接）、index.js
   ├── hotfix.js         业务热更新管理器：镜像拉取、Ed25519 签名 + SHA-256 与路径穿越校验、崩溃自回滚
   ├── file-filters.js   文件选择过滤器与单/多选规则（支持随热更新同步新增功能）
   ├── ffmpeg-bin.js     内置 FFmpeg 路径解析、Brotli 自动解压与 SHA-256 校验
@@ -217,6 +224,10 @@ core/
   ├── md-renderer.js    Markdown / HTML 离线排版引擎（目录、代码高亮、表格与页码导出）
   ├── pdf-engine.js     零依赖离线 PDF 引擎（WinRT 高清渲染 + 纯 Node XRef/ObjStm 无损合并与拆分）
   ├── pdf-office.js     离线 Word ↔ PDF 互转（DOCX/PDF 解析 + WinRT OCR）与 PDF 压缩/旋转/水印页码引擎
+  ├── pdf-ppt.js        离线 PPT ↔ PDF 双向互转（原生 PowerPoint/WPS/LibreOffice + 内置幻灯片/OOXML 引擎）
+  ├── pdf-excel.js      离线 PDF → Excel (.xlsx) 表格识别、合并单元格与 OCR 提取引擎
+  ├── pdf-security.js   纯 Node 离线 PDF AES-256 / AES-128 加密保护与密码解密引擎
+  ├── pdf-sign.js       离线 PDF 电子签章（矢量公章、手写签名板与去白底图片印章）引擎
   ├── pdf-crop.js       PDF 留白检测、裁剪框预览与批量裁白边引擎
   ├── pdf-nup.js        PDF 矢量多页拼版（2/4/6/9 合 1）与智能横竖版匹配引擎
   ├── pdf-searchable.js PDF 扫描件离线 OCR 可搜索文字层合成引擎
@@ -231,11 +242,11 @@ modules/                功能实现：video.js、image.js、svg.js、document.j
 preload.js              contextBridge 安全桥接（含安全 toFileUrl 编码与 webUtils.getPathForFile 拖拽路径获取）
 renderer/
   ├── app.js            单工具主界面、并发批量队列、全局 Ctrl+V 粘贴与工作流桥接
-  ├── features/         73 个功能注册表（video-gif.js、image.js、svg.js、document.js）
+  ├── features/         79 个功能注册表（video-gif.js、image.js、svg.js、document.js）
   ├── ui/               参数面板（含命名预设与带参数入画布）、裁剪画布、放大对比弹窗、PDF 工具面板、热更新弹窗
-  └── workflow/         节点画布、并行 DAG 执行引擎、82 个节点与 7 套模板
+  └── workflow/         节点画布、并行 DAG 执行引擎、88 个节点与 7 套模板
 bin/                    内置 FFmpeg 9.0.2（gyan.dev）：仓库内置 .br 压缩包（每件 ~28MB）与 binaries.json；安装/启动自动解压，打包时经 extraResources 释放
-scripts/                ensure-ffmpeg.js、build-hotfix.js、hotfix-test.js、architecture-safety-test.js、pdf-crop-test.js、pdf-nup-test.js、subtitle-test.js、media-practical-test.js、pdf-target-size-test.js、pdf-searchable-test.js、image-ocr-test.js、cli-test.js、smoke-test.js、workflow-test.js、workflow-ui-check.js、webp-check.js、release.ps1
+scripts/                ensure-ffmpeg.js、build-hotfix.js、hotfix-test.js、architecture-safety-test.js、pdf-crop-test.js、pdf-nup-test.js、pdf-suite-test.js、subtitle-test.js、media-practical-test.js、pdf-target-size-test.js、pdf-searchable-test.js、image-ocr-test.js、cli-test.js、smoke-test.js、workflow-test.js、workflow-ui-check.js、webp-check.js、release.ps1
 website/                产品官网（Astro 静态站点，构建时自动读取功能/节点/模板注册表；见 website/README.md）
 ```
 

@@ -82,14 +82,14 @@
       'mp4', 'mov', 'avi', 'mkv', 'webm', 'flv', 'ts', 'm4v',
       'gif', 'apng', 'jpg', 'jpeg', 'png', 'webp', 'bmp', 'avif', 'ico',
       'svg', 'mp3', 'm4a', 'wav', 'flac', 'aac', 'ogg', 'opus',
-      'srt', 'ass', 'ssa', 'vtt', 'docx', 'pptx', 'md', 'markdown', 'txt', 'html', 'htm', 'pdf',
+      'srt', 'ass', 'ssa', 'vtt', 'docx', 'doc', 'pptx', 'ppt', 'md', 'markdown', 'txt', 'html', 'htm', 'pdf',
     ],
     videoAnim: ['mp4', 'mov', 'avi', 'mkv', 'webm', 'flv', 'ts', 'm4v', 'gif', 'apng'],
     image: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'avif', 'ico'],
     gif: ['gif'],
     svg: ['svg'],
     audio: ['mp3', 'm4a', 'wav', 'flac', 'aac', 'ogg', 'opus'],
-    doc: ['docx', 'pptx', 'md', 'markdown', 'txt', 'html', 'htm'],
+    doc: ['docx', 'doc', 'pptx', 'ppt', 'md', 'markdown', 'txt', 'html', 'htm'],
     pdf: ['pdf'],
   };
 
@@ -958,7 +958,7 @@
       if ([
         'wfFilePicker', 'wfBatchPicker', 'wfFolderScanPicker', 'wfDirPicker',
         'cropCanvas', 'multiSegments', 'secondFile', 'replaceSource',
-        'times', 'text', 'color', 'groupHeader',
+        'times', 'text', 'password', 'color', 'groupHeader',
       ].includes(field.type)) return true;
       if (field.type === 'chips') {
         const opts = field.options || [];
@@ -1117,6 +1117,15 @@
           fw.innerHTML = `
             <div class="wf-field-label"><span>${esc(field.label)}</span></div>
             <input type="text" placeholder="${esc(field.placeholder || '')}" value="${esc(val)}" />`;
+          fw.querySelector('input').oninput = (e) => {
+            p[field.key] = e.target.value;
+            onParamsChanged(node, false);
+          };
+        } else if (field.type === 'password') {
+          const val = p[field.key] ?? '';
+          fw.innerHTML = `
+            <div class="wf-field-label"><span>${esc(field.label)}</span></div>
+            <input type="password" autocomplete="new-password" placeholder="${esc(field.placeholder || '')}" value="${esc(val)}" />`;
           fw.querySelector('input').oninput = (e) => {
             p[field.key] = e.target.value;
             onParamsChanged(node, false);

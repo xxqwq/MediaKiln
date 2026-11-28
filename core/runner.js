@@ -37,9 +37,9 @@ function assertBinaries() {
 function probeDoc(filePath) {
   const size = fs.statSync(filePath).size;
   const ext = path.extname(String(filePath || '')).slice(1).toLowerCase();
-  if (ext === 'doc') {
+  if (ext === 'doc' || ext === 'ppt') {
     if (!size) {
-      throw new Error('无效的 Word (.doc) 文档（文件为空）');
+      throw new Error(ext === 'ppt' ? '无效的 PPT (.ppt) 文档（文件为空）' : '无效的 Word (.doc) 文档（文件为空）');
     }
     return {
       duration: 0,
@@ -50,7 +50,7 @@ function probeDoc(filePath) {
       isImage: false,
       isSvg: false,
       isDoc: true,
-      docType: 'doc',
+      docType: ext,
       imageCount: 0,
       videoCount: 0,
       docStats: { total: 0, imageCount: 0, videoCount: 0 },
@@ -147,10 +147,12 @@ async function probePdf(filePath) {
     }
 
     let pageCount = 0;
+    let isEncrypted = false;
     let buf = null;
     if (size <= PDF_SMALL_LIMIT) {
       buf = await fs.promises.readFile(filePath);
       const text = buf.toString('latin1');
+      isEncrypted = /\/Encrypt\b/.test(text);
       const pageMatches = text.match(/\/Type\s*\/Page\b(?!s)/g);
       pageCount = pageMatches ? pageMatches.length : 0;
       if (!pageCount) {
@@ -161,12 +163,18 @@ async function probePdf(filePath) {
       const edgeSize = Math.min(512 * 1024, size);
       const edgeBuf = Buffer.allocUnsafe(edgeSize);
       const hRes = await fh.read(edgeBuf, 0, edgeSize, 0);
-      pageCount = extractPdfPagesCount(edgeBuf.subarray(0, hRes.bytesRead).toString('latin1'));
+      const headText = edgeBuf.subarray(0, hRes.bytesRead).toString('latin1');
+      pageCount = extractPdfPagesCount(headText);
+      if (/\/Encrypt\b/.test(headText)) isEncrypted = true;
 
-      if (!pageCount && size > edgeSize) {
+      if (size > edgeSize) {
         const tailPos = Math.max(0, size - edgeSize);
         const tRes = await fh.read(edgeBuf, 0, edgeSize, tailPos);
-        pageCount = extractPdfPagesCount(edgeBuf.subarray(0, tRes.bytesRead).toString('latin1'));
+        const tailText = edgeBuf.subarray(0, tRes.bytesRead).toString('latin1');
+        if (/\/Encrypt\b/.test(tailText)) isEncrypted = true;
+        if (!pageCount) {
+          pageCount = extractPdfPagesCount(tailText);
+        }
       }
 
       // 回退到固定块流式扫描，内存恒定 ~1MB
@@ -186,6 +194,7 @@ async function probePdf(filePath) {
           const hasMore = pos + bytesRead < size;
           const scanEnd = hasMore ? totalLen - OVERLAP : totalLen;
           const text = chunkBuf.subarray(0, totalLen).toString('latin1');
+          if (!isEncrypted && /\/Encrypt\b/.test(text)) isEncrypted = true;
           const re = /\/Type\s*\/Page\b(?!s)/g;
           let m;
           while ((m = re.exec(text)) !== null) {
@@ -205,12 +214,13 @@ async function probePdf(filePath) {
       }
     }
 
-    if (!pageCount && size <= 64 * 1024 * 1024) {
+    if ((!pageCount || !isEncrypted) && size <= 64 * 1024 * 1024) {
       try {
         const { PDFDocument } = require('pdf-lib');
         const rawBuf = buf || await fs.promises.readFile(filePath);
         const doc = await PDFDocument.load(rawBuf, { updateMetadata: false, ignoreEncryption: true });
-        pageCount = doc.getPageCount();
+        if (!pageCount) pageCount = doc.getPageCount();
+        if (doc.isEncrypted) isEncrypted = true;
       } catch {}
     }
 
@@ -225,6 +235,7 @@ async function probePdf(filePath) {
       isDoc: true,
       docType: 'pdf',
       pageCount,
+      isEncrypted: Boolean(isEncrypted),
       imageCount: 0,
       videoCount: 0,
       hasAudio: false,

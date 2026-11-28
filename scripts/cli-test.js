@@ -117,13 +117,13 @@ async function prepareFixtures() {
       const ver = runCli(['--version', '--json']);
       assert.strictEqual(ver.status, 0, ver.stderr);
       const verJson = JSON.parse(ver.stdout);
-      assert.strictEqual(verJson.features, 73);
+      assert.strictEqual(verJson.features, 79);
       assert.strictEqual(verJson.templates, 7);
 
       const listRes = runCli(['list', '--json']);
       assert.strictEqual(listRes.status, 0, listRes.stderr);
       const listJson = JSON.parse(listRes.stdout);
-      assert.strictEqual(listJson.total, 73);
+      assert.strictEqual(listJson.total, 79);
 
       const infoRes = runCli(['info', 'video-to-gif', '--json']);
       assert.strictEqual(infoRes.status, 0, infoRes.stderr);

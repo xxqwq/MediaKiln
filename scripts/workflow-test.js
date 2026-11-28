@@ -197,10 +197,10 @@ async function step(name, fn) {
   const reg = regFactory.createRegistry(features);
   const runtime = createNodeRuntime();
 
-  await step('1. 节点注册表完整性（9 个 I/O + 73 个子功能 = 82 个节点）', () => {
+  await step('1. 节点注册表完整性（9 个 I/O + 79 个子功能 = 88 个节点）', () => {
     const all = reg.getAllDefs();
-    assert.strictEqual(features.length, 73);
-    assert.strictEqual(all.length, 82);
+    assert.strictEqual(features.length, 79);
+    assert.strictEqual(all.length, 88);
     assert.deepStrictEqual(
       all.filter((def) => !def.isIo).map((def) => def.type).sort(),
       features.map((feature) => `feat.${feature.id}`).sort(),
@@ -230,7 +230,13 @@ async function step(name, fn) {
     assert.equal(build('videoCover', {}, video, { coverImage: { paths: ['image.png'] } }).coverImage, 'image.png');
     assert.equal(build('docToPdf', {}, { path: 'readme.md' }).input, 'readme.md');
     assert.equal(build('wordToPdf', { pageSize: 'a4l' }, { path: 'report.docx' }).pageSize, 'a4l');
+    assert.equal(build('pptToPdf', { engine: 'builtin', pageNumbers: 'yes' }, { path: 'deck.pptx' }).pageNumbers, 'yes');
     assert.equal(build('pdfToWord', { mode: 'ocr' }, { path: 'scan.pdf' }).mode, 'ocr');
+    assert.equal(build('pdfToPpt', { mode: 'layout', slideSize: '16:9' }, { path: 'slides.pdf' }).slideSize, '16:9');
+    assert.equal(build('pdfToExcel', { extractMode: 'tables', sheetMode: 'perPage' }, { path: 'data.pdf' }).sheetMode, 'perPage');
+    assert.equal(build('pdfProtect', { userPassword: '123', encryption: 'aes256' }, { path: 'doc.pdf' }).encryption, 'aes256');
+    assert.equal(build('pdfUnlock', { password: '123' }, { path: 'lock.pdf' }).password, '123');
+    assert.equal(build('pdfSign', { signMode: 'stamp', stampText: '专用章' }, { path: 'doc.pdf' }).stampText, '专用章');
     assert.equal(build('pdfCompress', { preset: 'extreme' }, { path: 'big.pdf' }).preset, 'extreme');
     assert.equal(build('pdfCompress', { preset: 'target', targetMB: '2' }, { path: 'big.pdf' }).targetBytes, 2_000_000);
     assert.equal(build('pdfSearchable', { ocrLang: 'zh' }, { path: 'scan.pdf' }).ocrLang, 'zh');

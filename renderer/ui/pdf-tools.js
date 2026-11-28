@@ -359,5 +359,245 @@ function mountCropPreview(container, file) {
   };
 }
 
-window.VGT.pdfTools = { createOrganizer, mountCropPreview };
+function mountSignaturePad(container) {
+  container.innerHTML = `<div class="pdf-sign-pad">
+    <div class="pdf-sign-pad-tools">
+      <div class="chip-row" data-pad-colors>
+        <button type="button" class="chip on" data-ink="#0f172a">黑墨</button>
+        <button type="button" class="chip" data-ink="#1d4ed8">蓝墨</button>
+        <button type="button" class="chip" data-ink="#dc2626">红墨</button>
+      </div>
+      <div class="chip-row" data-pad-widths>
+        <button type="button" class="chip" data-w="2.2">细</button>
+        <button type="button" class="chip on" data-w="3.8">中</button>
+        <button type="button" class="chip" data-w="6">粗</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-pad-undo>撤销</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-pad-clear>清空</button>
+      <span class="muted" data-pad-status>请在下方空白区书写签名</span>
+    </div>
+    <div class="pdf-sign-canvas-wrap">
+      <canvas class="pdf-sign-canvas"></canvas>
+    </div>
+  </div>`;
+
+  const canvas = container.querySelector('canvas');
+  const status = container.querySelector('[data-pad-status]');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const logicW = 460;
+  const logicH = 160;
+  canvas.width = logicW * dpr;
+  canvas.height = logicH * dpr;
+  ctx.scale(dpr, dpr);
+
+  let ink = '#0f172a';
+  let lineWidth = 3.8;
+  let strokes = [];
+  let drawing = false;
+  let current = null;
+
+  const exportTrimmedPng = () => {
+    if (!strokes.length) {
+      window.__pdfSignDataUrl = '';
+      status.textContent = '请在下方空白区书写签名';
+      return;
+    }
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const { data, width, height } = imgData;
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) {
+      window.__pdfSignDataUrl = '';
+      return;
+    }
+    const pad = 12;
+    const sx = Math.max(0, minX - pad);
+    const sy = Math.max(0, minY - pad);
+    const sw = Math.min(width - sx, maxX - minX + 1 + pad * 2);
+    const sh = Math.min(height - sy, maxY - minY + 1 + pad * 2);
+    const trimCanvas = document.createElement('canvas');
+    trimCanvas.width = sw;
+    trimCanvas.height = sh;
+    trimCanvas.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    window.__pdfSignDataUrl = trimCanvas.toDataURL('image/png');
+    status.textContent = `已记录 ${strokes.length} 笔签名`;
+  };
+
+  const redraw = () => {
+    ctx.clearRect(0, 0, logicW, logicH);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const st of strokes) {
+      if (!st.pts.length) continue;
+      ctx.strokeStyle = st.ink;
+      ctx.fillStyle = st.ink;
+      ctx.lineWidth = st.w;
+      if (st.pts.length === 1) {
+        ctx.beginPath();
+        ctx.arc(st.pts[0].x, st.pts[0].y, st.w / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(st.pts[0].x, st.pts[0].y);
+        for (let i = 1; i < st.pts.length; i++) ctx.lineTo(st.pts[i].x, st.pts[i].y);
+        ctx.stroke();
+      }
+    }
+    exportTrimmedPng();
+  };
+
+  const pointFromEvent = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * logicW,
+      y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * logicH,
+    };
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    drawing = true;
+    canvas.setPointerCapture?.(e.pointerId);
+    current = { ink, w: lineWidth, pts: [pointFromEvent(e)] };
+    strokes.push(current);
+    redraw();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing || !current) return;
+    current.pts.push(pointFromEvent(e));
+    redraw();
+  });
+  const endStroke = () => {
+    if (!drawing) return;
+    drawing = false;
+    current = null;
+    exportTrimmedPng();
+  };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  container.querySelectorAll('[data-pad-colors] .chip').forEach((b) => {
+    b.onclick = () => {
+      ink = b.dataset.ink;
+      container.querySelectorAll('[data-pad-colors] .chip').forEach((c) => c.classList.toggle('on', c === b));
+    };
+  });
+  container.querySelectorAll('[data-pad-widths] .chip').forEach((b) => {
+    b.onclick = () => {
+      lineWidth = Number(b.dataset.w) || 3.8;
+      container.querySelectorAll('[data-pad-widths] .chip').forEach((c) => c.classList.toggle('on', c === b));
+    };
+  });
+  container.querySelector('[data-pad-undo]').onclick = () => {
+    if (!strokes.length) return;
+    strokes.pop();
+    redraw();
+  };
+  container.querySelector('[data-pad-clear]').onclick = () => {
+    strokes = [];
+    redraw();
+  };
+}
+
+function mountSignPreview(container, file) {
+  if (!file) return;
+  const maxP = file.info?.pageCount || 1;
+  container.innerHTML = `<div class="pdf-crop-controls">
+    <label>定位预览页 <input type="number" min="1" max="${maxP}" step="1" value="${maxP}" aria-label="签章预览页码"></label>
+    <button type="button" class="btn btn-ghost btn-sm">🎯 加载页面点击定位</button>
+    <span class="muted" role="status"></span>
+  </div>
+  <div class="pdf-sign-preview" hidden>
+    <img alt="签章定位预览页面" draggable="false" />
+    <span class="pdf-sign-marker" hidden>签章区</span>
+  </div>`;
+
+  const request = createPreviewRequest();
+  const pageInput = container.querySelector('input');
+  const button = container.querySelector('button');
+  const status = container.querySelector('[role="status"]');
+  const preview = container.querySelector('.pdf-sign-preview');
+  const imgEl = preview.querySelector('img');
+  const marker = preview.querySelector('.pdf-sign-marker');
+  const params = document.getElementById('params');
+  let revision = 0;
+
+  const updateMarker = () => {
+    if (preview.hidden) return;
+    const xPct = Math.min(100, Math.max(0, Number(params?.querySelector('[data-key="posX"]')?.value ?? 78)));
+    const yPct = Math.min(100, Math.max(0, Number(params?.querySelector('[data-key="posY"]')?.value ?? 82)));
+    const wPct = Math.min(60, Math.max(6, Number(params?.querySelector('[data-key="widthPct"]')?.value ?? 22)));
+    marker.hidden = false;
+    marker.style.left = `${xPct}%`;
+    marker.style.top = `${yPct}%`;
+    marker.style.width = `${wPct}%`;
+  };
+
+  const applyClickPoint = (e) => {
+    const rect = imgEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const xPct = Math.round(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+    const yPct = Math.round(Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100)));
+    const customChip = params?.querySelector('.chip-row[data-key="position"] .chip[data-val="custom"]');
+    if (customChip && !customChip.classList.contains('on')) customChip.click();
+    const xIn = params?.querySelector('[data-key="posX"]');
+    const yIn = params?.querySelector('[data-key="posY"]');
+    if (xIn) { xIn.value = String(xPct); xIn.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (yIn) { yIn.value = String(yPct); yIn.dispatchEvent(new Event('input', { bubbles: true })); }
+    updateMarker();
+    status.textContent = `已定位至 X ${xPct}% · Y ${yPct}%`;
+  };
+
+  let dragging = false;
+  preview.addEventListener('pointerdown', (e) => {
+    if (preview.hidden) return;
+    dragging = true;
+    applyClickPoint(e);
+  });
+  preview.addEventListener('pointermove', (e) => {
+    if (dragging) applyClickPoint(e);
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+
+  params?.querySelector('[data-key="posX"]')?.addEventListener('input', updateMarker);
+  params?.querySelector('[data-key="posY"]')?.addEventListener('input', updateMarker);
+  params?.querySelector('[data-key="widthPct"]')?.addEventListener('input', updateMarker);
+
+  button.onclick = async () => {
+    const page = Number(pageInput.value);
+    if (!Number.isSafeInteger(page) || page < 1 || (file.info?.pageCount && page > file.info.pageCount)) {
+      status.textContent = '请输入有效页码';
+      return;
+    }
+    const version = ++revision;
+    button.disabled = true;
+    status.textContent = '正在渲染预览页…';
+    try {
+      const { image } = await request.run(file.path, { mode: 'crop', page, padding: 0 });
+      if (version !== revision || !container.isConnected) return;
+      imgEl.src = image;
+      preview.hidden = false;
+      updateMarker();
+      status.textContent = '点击或拖动画面即可精确定位签章坐标';
+    } catch (err) {
+      if (version === revision) status.textContent = err.message;
+    } finally {
+      if (version === revision) button.disabled = false;
+    }
+  };
+}
+
+window.VGT.pdfTools = { createOrganizer, mountCropPreview, mountSignaturePad, mountSignPreview };
 })();

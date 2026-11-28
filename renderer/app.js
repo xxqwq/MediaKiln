@@ -577,18 +577,21 @@ function renderFileCard(ext) {
           ? 'Word 文档 (.doc)'
           : (info.docType === 'pptx'
             ? 'PPT 演示文稿 (.pptx)'
-            : (info.docType === 'pdf'
-              ? 'PDF 文档 (.pdf)'
-              : (info.docType === 'subtitle'
-                ? `字幕文件 (.${String(info.subFormat || ext).toUpperCase()})`
-                : (info.docType === 'html' ? 'HTML 网页 (.html)' : 'Markdown 文档'))))),
+            : (info.docType === 'ppt'
+              ? 'PPT 演示文稿 (.ppt)'
+              : (info.docType === 'pdf'
+                ? 'PDF 文档 (.pdf)'
+                : (info.docType === 'subtitle'
+                  ? `字幕文件 (.${String(info.subFormat || ext).toUpperCase()})`
+                  : (info.docType === 'html' ? 'HTML 网页 (.html)' : 'Markdown 文档')))))),
     );
     const st = info.docStats || {};
     if (info.docType === 'pdf') {
       parts.push(`共 ${info.pageCount || 0} 页`);
+      if (info.isEncrypted) parts.push('🔒 已加密');
     } else if (info.docType === 'subtitle') {
       parts.push(`共 ${info.cueCount || 0} 条字幕`);
-    } else if (info.docType === 'doc') {
+    } else if (info.docType === 'doc' || info.docType === 'ppt') {
       parts.push('由本机 Office / WPS / LibreOffice 原生转换');
     } else if (info.docType === 'html') {
       if (info.title) parts.push(info.title);
@@ -628,7 +631,7 @@ function renderFileCard(ext) {
   const url = toFileUrl(file.path);
   const zoomBtn = $('btn-zoom-preview');
   if (isDoc) {
-    const icon = (info.docType === 'docx' || info.docType === 'doc') ? '📘' : (info.docType === 'pptx' ? '📊' : (info.docType === 'pdf' ? '📄' : (info.docType === 'subtitle' ? '💬' : (info.docType === 'html' ? '🌐' : '📝'))));
+    const icon = (info.docType === 'docx' || info.docType === 'doc') ? '📘' : ((info.docType === 'pptx' || info.docType === 'ppt') ? '📊' : (info.docType === 'pdf' ? '📄' : (info.docType === 'subtitle' ? '💬' : (info.docType === 'html' ? '🌐' : '📝'))));
     box.innerHTML = `<div class="no-preview">${icon}</div>`;
     zoomBtn.classList.add('hidden');
   } else if (ext === 'gif' || ext === 'apng' || ext === 'webp' || ext === 'svg' || IMG_EXTS.includes(ext)) {
@@ -651,8 +654,8 @@ function buildQueueMetaText(item) {
   if (item.info?.isDoc) {
     metaParts.push(
       item.info.docType === 'pdf'
-        ? `${item.info.pageCount || 0} 页`
-        : (item.info.docType === 'doc' ? '旧版 .doc' : `${item.info.imageCount || 0} 张图`),
+        ? `${item.info.pageCount || 0} 页${item.info.isEncrypted ? ' · 已加密' : ''}`
+        : (item.info.docType === 'doc' ? '旧版 .doc' : (item.info.docType === 'ppt' ? '旧版 .ppt' : `${item.info.imageCount || 0} 张图`)),
     );
   }
   if (item.info?.width) metaParts.push(`${item.info.width}×${item.info.height}`);
@@ -1327,6 +1330,14 @@ async function showSuccess(res) {
           ? '本机 WPS 原生引擎'
           : (ws.engineUsed === 'libreoffice' ? 'LibreOffice 原生引擎' : '内置排版引擎'));
       line = `✅ Word 转 PDF 完成（${engName}）：共 ${ws.pageCount} 页（${fmtSize(outSize)}）`;
+    } else if (res.pptToPdfSummary) {
+      const ps = res.pptToPdfSummary;
+      const engName = ps.engineUsed === 'powerpoint'
+        ? '本机 PowerPoint 原生引擎'
+        : (ps.engineUsed === 'wps'
+          ? '本机 WPS 原生引擎'
+          : (ps.engineUsed === 'libreoffice' ? 'LibreOffice 原生引擎' : '内置幻灯片引擎'));
+      line = `✅ PPT 转 PDF 完成（${engName}）：共 ${ps.pageCount} 页（${fmtSize(outSize)}）`;
     } else if (res.pdfToWordSummary) {
       const ps = res.pdfToWordSummary;
       if (ps.mode === 'layout') {
@@ -1339,6 +1350,38 @@ async function showSuccess(res) {
         if (ps.imageCount) parts.push(`提取配图 ${ps.imageCount} 张`);
         line = `✅ PDF 转 Word 完成：共 ${ps.pageCount} 页` + (parts.length ? `（${parts.join(' · ')}，${fmtSize(outSize)}）` : `（${fmtSize(outSize)}）`);
       }
+    } else if (res.pdfToPptSummary) {
+      const ps = res.pdfToPptSummary;
+      if (ps.mode === 'layout') {
+        line = `✅ PDF 转 PPT 完成（版面保真）：共 ${ps.pageCount} 张幻灯片（${fmtSize(outSize)}）`;
+      } else {
+        const parts = [];
+        if (ps.nativePages) parts.push(`文本还原 ${ps.nativePages} 页`);
+        if (ps.ocrPages) parts.push(`离线 OCR ${ps.ocrPages} 页`);
+        if (ps.tableCount) parts.push(`原生表格 ${ps.tableCount} 个`);
+        if (ps.imageCount) parts.push(`配图 ${ps.imageCount} 张`);
+        line = `✅ PDF 转 PPT 完成：共 ${ps.pageCount} 张幻灯片` + (parts.length ? `（${parts.join(' · ')}，${fmtSize(outSize)}）` : `（${fmtSize(outSize)}）`);
+      }
+    } else if (res.pdfToExcelSummary) {
+      const es = res.pdfToExcelSummary;
+      const parts = [`${es.sheetCount} 个工作表`, `${es.rowCount} 行`];
+      if (es.tableCount) parts.push(`识别表格 ${es.tableCount} 个`);
+      if (es.ocrPages) parts.push(`离线 OCR ${es.ocrPages} 页`);
+      line = `✅ PDF 转 Excel 完成：${parts.join(' · ')}（${fmtSize(outSize)}）`;
+    } else if (res.pdfProtectSummary) {
+      const ps = res.pdfProtectSummary;
+      const algo = ps.encryption === 'aes128' ? 'AES-128' : 'AES-256';
+      const lockType = ps.hasUserPassword ? '打开密码 + 权限保护' : '仅权限限制锁';
+      line = `✅ PDF 加密完成（${algo} · ${lockType}）：共 ${ps.pageCount} 页（${fmtSize(outSize)}）`;
+    } else if (res.pdfUnlockSummary) {
+      const us = res.pdfUnlockSummary;
+      line = us.wasEncrypted
+        ? `✅ PDF 解密完成：已移除密码与权限限制，共 ${us.pageCount} 页（${fmtSize(outSize)}）`
+        : `✅ 该 PDF 本身未加密，已输出标准副本（共 ${us.pageCount} 页，${fmtSize(outSize)}）`;
+    } else if (res.pdfSignSummary) {
+      const ss = res.pdfSignSummary;
+      const modeName = ss.signMode === 'draw' ? '手写签名' : (ss.signMode === 'image' ? '图片签章' : '电子印章');
+      line = `✅ PDF 签章完成（${modeName}）：已在 ${ss.signedCount} / ${ss.totalPages} 页加盖签章（${fmtSize(outSize)}）`;
     } else if (res.pdfCompressSummary) {
       const ps = res.pdfCompressSummary;
       if (ps.targetBytes !== undefined) {
